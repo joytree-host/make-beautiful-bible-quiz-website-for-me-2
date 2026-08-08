@@ -25,11 +25,20 @@
           <span class="brand-tag">Bible Knowledge Quiz</span>
         </span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#" data-nav="home">Home</a>
-        <a href="#" data-nav="categories">Categories</a>
-        <a href="#" data-nav="about">About</a>
-      </nav>
+      <div class="header-right">
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#" data-nav="home">Home</a>
+          <a href="#" data-nav="categories">Categories</a>
+          <a href="#" data-nav="about">About</a>
+        </nav>
+        <div class="auth-area">
+          <button id="auth-btn" class="btn btn-gold btn-small">Sign In</button>
+          <div id="user-menu" class="user-menu" hidden>
+            <span id="user-name" class="user-name"></span>
+            <button id="logout-btn" class="btn btn-ghost btn-small">Sign Out</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -39,6 +48,7 @@
       <div class="container">
         <div class="hero">
           <p class="eyebrow">✦ &nbsp;A Study of the Word&nbsp; ✦</p>
+          <p class="hero-greeting" id="hero-greeting" hidden></p>
           <h1 class="hero-title">How well do you know<br /><em>the Scriptures?</em></h1>
           <p class="hero-sub">
             Journey through Genesis to Revelation with reverent, thoughtful questions.
@@ -163,6 +173,52 @@
       </div>
     </section>
   </main>
+
+  <!-- ============ AUTH MODAL ============ -->
+  <div id="auth-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button class="modal-close" data-close-modal aria-label="Close">✕</button>
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab is-active" data-auth-tab="login" role="tab">Sign In</button>
+        <button class="auth-tab" data-auth-tab="register" role="tab">Register</button>
+      </div>
+
+      <!-- Login -->
+      <form id="login-form" class="auth-form" novalidate>
+        <h2 id="auth-title" class="auth-title">Welcome Back</h2>
+        <p class="auth-sub">Sign in to continue your study of the Word.</p>
+        <label>Email
+          <input type="email" id="login-email" autocomplete="email" placeholder="you@example.com" />
+        </label>
+        <label>Password
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" />
+        </label>
+        <p id="login-error" class="auth-error" hidden></p>
+        <button type="submit" class="btn btn-gold btn-block">Sign In</button>
+      </form>
+
+      <!-- Register -->
+      <form id="register-form" class="auth-form" hidden novalidate>
+        <h2 class="auth-title">Create an Account</h2>
+        <p class="auth-sub">Begin your journey through Genesis to Revelation.</p>
+        <label>Name
+          <input type="text" id="reg-name" autocomplete="name" placeholder="Your name" />
+        </label>
+        <label>Email
+          <input type="email" id="reg-email" autocomplete="email" placeholder="you@example.com" />
+        </label>
+        <label>Password
+          <input type="password" id="reg-password" autocomplete="new-password" placeholder="At least 6 characters" />
+        </label>
+        <label>Confirm Password
+          <input type="password" id="reg-confirm" autocomplete="new-password" placeholder="Repeat your password" />
+        </label>
+        <p id="reg-error" class="auth-error" hidden></p>
+        <button type="submit" class="btn btn-gold btn-block">Create Account</button>
+      </form>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <div class="container footer-inner">

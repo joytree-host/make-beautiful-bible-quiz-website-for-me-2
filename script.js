@@ -168,8 +168,9 @@ document.querySelectorAll("[data-nav]").forEach((el) => {
 function renderCategories() {
   const grid = $("category-grid");
   grid.innerHTML = "";
+  const user = currentUser();
   CATEGORIES.forEach((cat) => {
-    const best = getBest(cat.id);
+    const best = getUserBest(cat.id);
     const card = document.createElement("button");
     card.className = "category-card";
     card.style.setProperty("--cat-color", cat.color);
@@ -180,7 +181,7 @@ function renderCategories() {
       <p class="cat-desc">${cat.desc}</p>
       <div class="cat-foot">
         <span>${cat.questions.length} questions</span>
-        <span class="cat-best">${best !== null ? "Best: " + best + "/" + cat.questions.length : '<span class="no-best">Not yet attempted</span>'}</span>
+        <span class="cat-best">${user === null ? '<span class="no-best">Sign in to play</span>' : (best !== null ? "Best: " + best + "/" + cat.questions.length : '<span class="no-best">Not yet attempted</span>')}</span>
       </div>
     `;
     card.addEventListener("click", () => startQuiz(cat));
@@ -188,34 +189,114 @@ function renderCategories() {
   });
 }
 
-/* ---------- Local storage ---------- */
-function getBest(catId) {
-  try {
-    const data = JSON.parse(localStorage.getItem("solaScriptura_best") || "{}");
-    return data[catId] !== undefined ? data[catId] : null;
-  } catch { return null; }
+/* ------------------------------------------------------------
+   Local "database" — users and session stored in localStorage.
+   ------------------------------------------------------------ */
+const DB_KEY = "solaScriptura_users";
+const SESSION_KEY = "solaScriptura_session";
+
+function loadUsers() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY) || "[]"); }
+  catch { return []; }
 }
-function saveBest(catId, score) {
-  try {
-    const data = JSON.parse(localStorage.getItem("solaScriptura_best") || "{}");
-    if (data[catId] === undefined || score > data[catId]) data[catId] = score;
-    localStorage.setItem("solaScriptura_best", JSON.stringify(data));
-  } catch { /* storage unavailable */ }
+function saveUsers(users) {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(users)); } catch {}
 }
-function getTotalQuizzes() {
-  try { return parseInt(localStorage.getItem("solaScriptura_total") || "0", 10); }
-  catch { return 0; }
+function getSessionEmail() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
+  catch { return null; }
 }
-function incrementTotal() {
-  try {
-    const n = getTotalQuizzes() + 1;
-    localStorage.setItem("solaScriptura_total", String(n));
-    return n;
-  } catch { return 0; }
+function setSession(email) {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(email)); } catch {}
+}
+function clearSession() {
+  try { localStorage.removeItem(SESSION_KEY); } catch {}
+}
+function currentUser() {
+  const email = getSessionEmail();
+  if (!email) return null;
+  return loadUsers().find((u) => u.email === email) || null;
+}
+
+/* Simple non-crypto hash so we don't store plaintext passwords
+   (adequate for a client-side demo; a real app would use a server). */
+function hashPassword(pw) {
+  let h = 5381;
+  for (let i = 0; i < pw.length; i++) h = ((h << 5) + h + pw.charCodeAt(i)) | 0;
+  return "h" + (h >>> 0).toString(16);
+}
+
+function registerUser(name, email, password) {
+  const users = loadUsers();
+  const normalized = email.trim().toLowerCase();
+  if (users.some((u) => u.email === normalized)) {
+    return { ok: false, error: "An account with this email already exists." };
+  }
+  users.push({
+    id: "u" + Date.now(),
+    name: name.trim(),
+    email: normalized,
+    password: hashPassword(password),
+    best: {},
+    total: 0
+  });
+  saveUsers(users);
+  setSession(normalized);
+  return { ok: true };
+}
+
+function loginUser(email, password) {
+  const users = loadUsers();
+  const normalized = email.trim().toLowerCase();
+  const user = users.find((u) => u.email === normalized);
+  if (!user || user.password !== hashPassword(password)) {
+    return { ok: false, error: "Incorrect email or password." };
+  }
+  setSession(normalized);
+  return { ok: true };
+}
+
+function logoutUser() {
+  clearSession();
+}
+
+/* Per-user quiz stats */
+function getUserBest(catId) {
+  const u = currentUser();
+  if (!u) return null;
+  return u.best[catId] !== undefined ? u.best[catId] : null;
+}
+function saveUserBest(catId, score) {
+  const u = currentUser();
+  if (!u) return;
+  const users = loadUsers();
+  const idx = users.findIndex((x) => x.email === u.email);
+  if (idx === -1) return;
+  if (users[idx].best[catId] === undefined || score > users[idx].best[catId]) {
+    users[idx].best[catId] = score;
+  }
+  saveUsers(users);
+}
+function getUserTotal() {
+  const u = currentUser();
+  return u ? (u.total || 0) : 0;
+}
+function incrementUserTotal() {
+  const u = currentUser();
+  if (!u) return;
+  const users = loadUsers();
+  const idx = users.findIndex((x) => x.email === u.email);
+  if (idx === -1) return;
+  users[idx].total = (users[idx].total || 0) + 1;
+  saveUsers(users);
 }
 
 /* ---------- Quiz engine ---------- */
 function startQuiz(cat) {
+  if (!currentUser()) {
+    openAuthModal("login");
+    return;
+  }
   state.category = cat;
   state.questions = shuffle(cat.questions).slice(0, 10);
   state.index = 0;
@@ -340,8 +421,8 @@ function nextQuestion() {
 
 function finishQuiz() {
   clearInterval(state.timer);
-  saveBest(state.category.id, state.score);
-  incrementTotal();
+  saveUserBest(state.category.id, state.score);
+  incrementUserTotal();
   renderResults();
   showView("results");
 }
@@ -449,12 +530,114 @@ document.addEventListener("keydown", (e) => {
 
 /* ---------- Footer total ---------- */
 function updateFooter() {
-  const n = getTotalQuizzes();
+  const n = getUserTotal();
   $("footer-total").textContent = n > 0
-    ? `${n} quiz${n === 1 ? "" : "zes"} completed on this device`
+    ? `${n} quiz${n === 1 ? "" : "zes"} completed${currentUser() ? "" : " on this device"}`
     : "Begin your first quiz today";
 }
 
+/* ---------- Auth UI ---------- */
+function openAuthModal(tab) {
+  setAuthTab(tab || "login");
+  $("auth-modal").hidden = false;
+  document.body.classList.add("modal-open");
+}
+function closeAuthModal() {
+  $("auth-modal").hidden = true;
+  document.body.classList.remove("modal-open");
+  clearAuthErrors();
+}
+function setAuthTab(tab) {
+  document.querySelectorAll("[data-auth-tab]").forEach((b) => {
+    b.classList.toggle("is-active", b.getAttribute("data-auth-tab") === tab);
+  });
+  $("login-form").hidden = tab !== "login";
+  $("register-form").hidden = tab !== "register";
+  clearAuthErrors();
+}
+function clearAuthErrors() {
+  ["login-error", "reg-error"].forEach((id) => {
+    const el = $(id);
+    el.hidden = true;
+    el.textContent = "";
+  });
+}
+function showAuthError(which, msg) {
+  const el = $(which === "register" ? "reg-error" : "login-error");
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+function updateAuthUI() {
+  const u = currentUser();
+  $("auth-btn").hidden = !!u;
+  $("user-menu").hidden = !u;
+  const greeting = $("hero-greeting");
+  if (u) {
+    $("user-name").textContent = u.name;
+    greeting.hidden = false;
+    greeting.textContent = `Welcome back, ${u.name}. Let us continue our study.`;
+  } else {
+    greeting.hidden = true;
+  }
+}
+
+function afterAuth() {
+  updateAuthUI();
+  renderCategories();
+  updateFooter();
+}
+
+/* Auth event wiring */
+$("auth-btn").addEventListener("click", () => openAuthModal("login"));
+$("logout-btn").addEventListener("click", () => {
+  logoutUser();
+  clearInterval(state.timer);
+  updateAuthUI();
+  renderCategories();
+  updateFooter();
+  showView("home");
+});
+document.querySelectorAll("[data-close-modal]").forEach((el) => {
+  el.addEventListener("click", (e) => {
+    if (e.target === el || el.classList.contains("modal-backdrop")) closeAuthModal();
+  });
+});
+document.querySelectorAll("[data-auth-tab]").forEach((b) => {
+  b.addEventListener("click", () => setAuthTab(b.getAttribute("data-auth-tab")));
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("auth-modal").hidden) closeAuthModal();
+});
+
+$("login-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = $("login-email").value;
+  const password = $("login-password").value;
+  if (!email || !password) return showAuthError("login", "Please fill in both fields.");
+  const res = loginUser(email, password);
+  if (!res.ok) return showAuthError("login", res.error);
+  closeAuthModal();
+  afterAuth();
+});
+
+$("register-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("reg-name").value.trim();
+  const email = $("reg-email").value.trim();
+  const password = $("reg-password").value;
+  const confirm = $("reg-confirm").value;
+  if (!name) return showAuthError("register", "Please enter your name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAuthError("register", "Please enter a valid email address.");
+  if (password.length < 6) return showAuthError("register", "Password must be at least 6 characters.");
+  if (password !== confirm) return showAuthError("register", "Passwords do not match.");
+  const res = registerUser(name, email, password);
+  if (!res.ok) return showAuthError("register", res.error);
+  closeAuthModal();
+  afterAuth();
+});
+
 /* ---------- Init ---------- */
 renderCategories();
+updateAuthUI();
 updateFooter();

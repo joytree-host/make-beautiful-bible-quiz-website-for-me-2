@@ -34,6 +34,9 @@
 
 * { box-sizing: border-box; }
 
+/* Ensure the hidden attribute always wins over any display rule */
+[hidden] { display: none !important; }
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -154,6 +157,19 @@ body::before {
 .site-nav a:hover::after { width: 100%; }
 .site-nav a:hover { color: var(--ink); }
 
+.header-right { display: flex; align-items: center; gap: 24px; }
+.auth-area { display: flex; align-items: center; gap: 12px; }
+.user-menu { display: flex; align-items: center; gap: 12px; }
+.user-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--burgundy);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ============ VIEWS ============ */
 .view { display: none; padding: 56px 0 80px; }
 .view.is-active { display: block; animation: fadeUp 0.5s ease both; }
@@ -176,6 +192,13 @@ body::before {
   color: var(--gold-deep);
   font-weight: 600;
   margin: 0 0 18px;
+}
+.hero-greeting {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--forest);
+  margin: 0 0 12px;
 }
 .hero-title {
   font-family: var(--font-display);
@@ -596,6 +619,112 @@ body::before {
   flex-wrap: wrap;
 }
 
+/* ============ AUTH MODAL ============ */
+body.modal-open { overflow: hidden; }
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal[hidden] { display: none; }
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(51, 38, 26, 0.55);
+  backdrop-filter: blur(3px);
+}
+.modal-card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1px solid rgba(143, 109, 31, 0.35);
+  border-radius: var(--radius);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+  padding: 34px 32px;
+  animation: fadeUp 0.3s ease both;
+}
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 1.15rem;
+  color: var(--ink-faint);
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+.modal-close:hover { color: var(--ink); }
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--paper-2);
+  padding: 5px;
+  border-radius: 999px;
+  margin-bottom: 24px;
+}
+.auth-tab {
+  flex: 1;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.auth-tab.is-active {
+  background: var(--gold);
+  color: #fff8ea;
+  box-shadow: 0 4px 12px -4px rgba(143, 109, 31, 0.6);
+}
+.auth-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.6rem;
+  margin: 0 0 4px;
+}
+.auth-sub { color: var(--ink-soft); margin: 0 0 20px; }
+.auth-form label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 14px;
+  color: var(--ink-soft);
+}
+.auth-form input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 14px;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid rgba(143, 109, 31, 0.35);
+  border-radius: 10px;
+}
+.auth-form input:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201, 161, 74, 0.2);
+}
+.auth-error {
+  color: var(--wrong);
+  font-size: 0.95rem;
+  margin: 0 0 14px;
+}
+.btn-block { width: 100%; }
+
 /* ============ FOOTER ============ */
 .site-footer {
   border-top: 1px solid rgba(143, 109, 31, 0.25);
@@ -617,6 +746,12 @@ body::before {
 }
 
 /* ============ RESPONSIVE ============ */
+@media (max-width: 760px) {
+  .header-inner { flex-wrap: wrap; }
+  .header-right { gap: 14px; }
+  .user-name { max-width: 110px; }
+}
+
 @media (max-width: 640px) {
   .view { padding: 36px 0 60px; }
   .hero { padding-top: 20px; }
@@ -627,9 +762,11 @@ body::before {
   .results-card { padding: 36px 20px; }
   .question-actions .btn { flex: 1 1 100%; }
   .question-actions #quit-btn { flex: 0 0 auto; }
+  .modal-card { padding: 28px 22px; }
 }
 
 @media (max-width: 420px) {
   .header-inner { flex-direction: column; gap: 8px; }
+  .header-right { width: 100%; justify-content: space-between; }
   .site-nav { width: 100%; justify-content: center; }
 }
