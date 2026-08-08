@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sola Scriptura — Bible Quiz</title>
+  <meta name="description" content="A beautiful, reverent Bible quiz. Test your knowledge of Scripture across the Old and New Testaments." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative top border -->
+  <div class="page-frame" aria-hidden="true">
+    <span class="frame-ornament">✦</span>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand" data-nav="home">
+        <span class="brand-mark" aria-hidden="true">✠</span>
+        <span class="brand-text">
+          <span class="brand-name">Sola Scriptura</span>
+          <span class="brand-tag">Bible Knowledge Quiz</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#" data-nav="home">Home</a>
+        <a href="#" data-nav="categories">Categories</a>
+        <a href="#" data-nav="about">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HOME VIEW ============ -->
+    <section id="view-home" class="view is-active">
+      <div class="container">
+        <div class="hero">
+          <p class="eyebrow">✦ &nbsp;A Study of the Word&nbsp; ✦</p>
+          <h1 class="hero-title">How well do you know<br /><em>the Scriptures?</em></h1>
+          <p class="hero-sub">
+            Journey through Genesis to Revelation with reverent, thoughtful questions.
+            Choose a testament, test your memory, and grow in the knowledge of God's Word.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-gold" data-nav="categories">Begin the Quiz</button>
+            <button class="btn btn-ghost" data-nav="about">How It Works</button>
+          </div>
+          <blockquote class="hero-verse">
+            <p>“Thy word is a lamp unto my feet, and a light unto my path.”</p>
+            <cite>— Psalm 119:105</cite>
+          </blockquote>
+        </div>
+
+        <!-- Category cards -->
+        <div id="categories" class="section">
+          <div class="section-head">
+            <p class="eyebrow">Choose Your Path</p>
+            <h2 class="section-title">Select a Category</h2>
+            <p class="section-note">Each quiz draws ten questions from the chosen book of Scripture.</p>
+          </div>
+          <div id="category-grid" class="category-grid"><!-- rendered by JS --></div>
+        </div>
+
+        <!-- How it works -->
+        <div id="about" class="section section-about">
+          <div class="section-head">
+            <p class="eyebrow">The Method</p>
+            <h2 class="section-title">How It Works</h2>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <span class="step-num">I</span>
+              <h3>Choose a Testament</h3>
+              <p>Pick from the Old Testament, the Gospels, the Psalms, or the Prophets — each with its own character.</p>
+            </div>
+            <div class="step">
+              <span class="step-num">II</span>
+              <h3>Answer Ten Questions</h3>
+              <p>Read carefully and choose the best answer. You'll see the truth of each question as you go.</p>
+            </div>
+            <div class="step">
+              <span class="step-num">III</span>
+              <h3>Review &amp; Grow</h3>
+              <p>Receive your score, revisit every answer, and watch your best marks recorded on this device.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ VIEW ============ -->
+    <section id="view-quiz" class="view">
+      <div class="container container-narrow">
+        <div class="quiz-topbar">
+          <div class="quiz-meta">
+            <span id="quiz-category" class="quiz-category">Category</span>
+            <span id="quiz-progress-text" class="quiz-progress-text">Question 1 of 10</span>
+          </div>
+          <div class="quiz-timer" id="quiz-timer" aria-hidden="true">
+            <span class="timer-icon">◷</span>
+            <span id="timer-value">30</span>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="question-card">
+          <p class="question-kicker" id="question-kicker">Question</p>
+          <h2 class="question-text" id="question-text">Loading…</h2>
+          <div id="answer-list" class="answer-list"></div>
+          <div id="feedback" class="feedback" hidden></div>
+          <div class="question-actions">
+            <button id="next-btn" class="btn btn-gold" disabled>Next Question</button>
+            <button id="quit-btn" class="btn btn-ghost btn-small">Quit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS VIEW ============ -->
+    <section id="view-results" class="view">
+      <div class="container container-narrow">
+        <div class="results-card">
+          <p class="eyebrow">The Verdict</p>
+          <h2 class="results-title" id="results-title">Well Done</h2>
+          <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52" />
+              <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="score-center">
+              <span class="score-big" id="score-big">0</span>
+              <span class="score-total" id="score-total">/ 10</span>
+            </div>
+          </div>
+          <p class="results-message" id="results-message"></p>
+          <blockquote class="results-verse" id="results-verse"></blockquote>
+          <div class="results-actions">
+            <button class="btn btn-gold" id="review-btn">Review Answers</button>
+            <button class="btn btn-ghost" id="retry-btn">Try Again</button>
+            <button class="btn btn-ghost" data-nav="categories">More Categories</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REVIEW VIEW ============ -->
+    <section id="view-review" class="view">
+      <div class="container container-narrow">
+        <div class="section-head">
+          <p class="eyebrow">The Review</p>
+          <h2 class="section-title">Your Answers</h2>
+        </div>
+        <div id="review-list" class="review-list"></div>
+        <div class="review-actions">
+          <button class="btn btn-gold" data-nav="categories">Choose Another Category</button>
+          <button class="btn btn-ghost" data-nav="home">Back to Home</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-verse">“Search the scriptures; for in them ye think ye have eternal life.”</p>
+      <p class="footer-note">Sola Scriptura · A reverent study of the Word · <span id="footer-total"></span></p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
